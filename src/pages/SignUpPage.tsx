@@ -16,8 +16,8 @@ import { useState } from "react";
 interface SignUpVariables {
   name: string;
   email: string;
-  height: number;
-  weight: number;
+  height?: number;
+  weight?: number;
   dateOfBirth: string;
   symptoms: string;
   password: string;
@@ -206,6 +206,7 @@ const SignUpPage = ({
               aria-invalid={errors.height ? "true" : "false"}
               aria-describedby={errors.height ? "height-error" : undefined}
               {...register("height", {
+                setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
                 min: { value: 0, message: "Height can't be negative" },
                 max: { value: 5, message: "Height must be 5 m or less" },
               })}
@@ -236,6 +237,7 @@ const SignUpPage = ({
               aria-invalid={errors.weight ? "true" : "false"}
               aria-describedby={errors.weight ? "weight-error" : undefined}
               {...register("weight", {
+                setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
                 min: { value: 0, message: "Weight can't be negative" },
                 max: { value: 300, message: "Weight must be 300 kg or less" },
               })}

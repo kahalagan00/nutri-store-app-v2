@@ -102,8 +102,8 @@ export const signUpUserApi = async (
   passwordConfirm: string,
   dateOfBirth: string,
   symptoms: string,
-  height: number,
-  weight: number,
+  height?: number,
+  weight?: number,
 ): Promise<LoginResponse> => {
   let res: Response;
   try {

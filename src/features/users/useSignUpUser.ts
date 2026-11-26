@@ -7,8 +7,8 @@ import { useCart } from "../../context/CartContext";
 type SignUpVariables = {
   name: string;
   email: string;
-  height: number;
-  weight: number;
+  height?: number;
+  weight?: number;
   dateOfBirth: string;
   symptoms: string;
   password: string;
