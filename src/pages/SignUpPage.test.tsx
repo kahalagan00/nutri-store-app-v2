@@ -78,4 +78,24 @@ describe("SignUpPage height and weight", () => {
       screen.getByText("Weight must be 300 kg or less"),
     ).toBeInTheDocument();
   });
+  it.each([
+    ["zero", "0", "0"],
+    ["negative", "-1", "-5"],
+  ])("blocks %s height and weight", async (_, height, weight) => {
+    await fillAndSubmit({ height, weight });
+
+    expect(signupMock).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText("Height must be greater than 0"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Weight must be greater than 0"),
+    ).toBeInTheDocument();
+  });
+
+  it("accepts the smallest positive step", async () => {
+    await fillAndSubmit({ height: "0.01", weight: "0.01" });
+
+    expect(signupMock).toHaveBeenCalledTimes(1);
+  });
 });

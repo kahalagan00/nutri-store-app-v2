@@ -198,7 +198,7 @@ const SignUpPage = ({
               disabled={isSigningUp}
               className={FORM_BASE_INPUT_STYLE}
               type="number"
-              min="0"
+              min="0.01"
               max="5"
               step="0.01"
               placeholder="Optional"
@@ -207,7 +207,8 @@ const SignUpPage = ({
               aria-describedby={errors.height ? "height-error" : undefined}
               {...register("height", {
                 setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
-                min: { value: 0, message: "Height can't be negative" },
+                validate: (v?: number) =>
+                  v === undefined || v > 0 || "Height must be greater than 0",
                 max: { value: 5, message: "Height must be 5 m or less" },
               })}
             />
@@ -229,7 +230,7 @@ const SignUpPage = ({
               disabled={isSigningUp}
               className={FORM_BASE_INPUT_STYLE}
               type="number"
-              min="0"
+              min="0.01"
               max="300"
               step="0.01"
               placeholder="Optional"
@@ -238,7 +239,8 @@ const SignUpPage = ({
               aria-describedby={errors.weight ? "weight-error" : undefined}
               {...register("weight", {
                 setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
-                min: { value: 0, message: "Weight can't be negative" },
+                validate: (v?: number) =>
+                  v === undefined || v > 0 || "Weight must be greater than 0",
                 max: { value: 300, message: "Weight must be 300 kg or less" },
               })}
             />
