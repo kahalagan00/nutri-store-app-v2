@@ -12,6 +12,7 @@ import {
   useValidateBirthday,
 } from "../utils/useValidateBirthday";
 import { useState } from "react";
+import Modal from "../ui/Modal";
 
 interface SignUpVariables {
   name: string;
@@ -24,7 +25,7 @@ interface SignUpVariables {
   passwordConfirm: string;
 }
 
-// Enables the user to sign in
+// Lets a new user create an account
 const SignUpPage = ({
   setIsAuthenticated,
 }: {
@@ -33,30 +34,34 @@ const SignUpPage = ({
   const { signup, isPending: isSigningUp } = useSignUpUser(setIsAuthenticated);
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
+  const [isConfirmingCancel, setIsConfirmingCancel] = useState(false);
 
   const {
     register,
-    formState: { errors },
+    formState: { errors, isDirty },
     handleSubmit,
     watch,
-    reset,
+    setError,
   } = useForm<SignUpVariables>();
 
   const onSubmit: SubmitHandler<SignUpVariables> = (data) => {
-    if (
-      !data.name ||
-      !data.email ||
-      !data.password ||
-      !data.passwordConfirm ||
-      !data.dateOfBirth
-    ) {
-      return;
-    }
-
-    signup(data, { onSuccess: () => reset() });
+    signup(data, {
+      // Keep email problems (e.g. already registered) next to the field, not
+      // only in the toast that disappears
+      onError: (err) => {
+        if (/email/i.test(err.message) || err.message.includes(data.email)) {
+          setError(
+            "email",
+            { type: "server", message: err.message },
+            { shouldFocus: true },
+          );
+        }
+      },
+    });
   };
 
   const password = watch("password");
+  const dateOfBirth = watch("dateOfBirth");
   const birthdayBounds = getBirthdayBounds();
 
   return (
@@ -77,7 +82,7 @@ const SignUpPage = ({
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className="mt-8 grid grid-rows-5 gap-x-6 gap-y-1 md:grid-cols-2 dark:text-gray-50"
+          className="mt-8 grid gap-x-6 gap-y-1 md:grid-cols-2 dark:text-gray-50"
         >
           <div>
             <label htmlFor="name" className="block">
@@ -102,7 +107,11 @@ const SignUpPage = ({
               })}
             />
             {errors.name && (
-              <p id="name-error" className={`${FORM_ERROR_STYLE} mt-1 text-sm`}>
+              <p
+                id="name-error"
+                role="alert"
+                className={`${FORM_ERROR_STYLE} mt-1 text-sm`}
+              >
                 {errors.name.message}
               </p>
             )}
@@ -137,6 +146,7 @@ const SignUpPage = ({
             {errors.email && (
               <p
                 id="email-error"
+                role="alert"
                 className={`${FORM_ERROR_STYLE} mt-1 text-sm`}
               >
                 {errors.email.message}
@@ -150,11 +160,10 @@ const SignUpPage = ({
             </label>
             <input
               disabled={isSigningUp}
-              className={`${FORM_BASE_INPUT_STYLE} text-gray-400 hover:text-black focus:text-black`}
+              className={`${FORM_BASE_INPUT_STYLE} ${dateOfBirth ? "text-black" : "text-gray-400 hover:text-black focus:text-black"}`}
               type="date"
               min={birthdayBounds.min}
               max={birthdayBounds.max}
-              placeholder="MM/DD/YYYY"
               id="dateOfBirth"
               autoComplete="bday"
               aria-invalid={errors.dateOfBirth ? "true" : "false"}
@@ -169,6 +178,7 @@ const SignUpPage = ({
             {errors.dateOfBirth && (
               <p
                 id="dateOfBirth-error"
+                role="alert"
                 className={`${FORM_ERROR_STYLE} mt-1 text-sm`}
               >
                 {errors.dateOfBirth.message}
@@ -199,6 +209,7 @@ const SignUpPage = ({
             {errors.symptoms && (
               <p
                 id="symptoms-error"
+                role="alert"
                 className={`${FORM_ERROR_STYLE} mt-1 text-sm`}
               >
                 {errors.symptoms.message}
@@ -231,6 +242,7 @@ const SignUpPage = ({
             {errors.height && (
               <p
                 id="height-error"
+                role="alert"
                 className={`${FORM_ERROR_STYLE} mt-1 text-sm`}
               >
                 {errors.height.message}
@@ -263,6 +275,7 @@ const SignUpPage = ({
             {errors.weight && (
               <p
                 id="weight-error"
+                role="alert"
                 className={`${FORM_ERROR_STYLE} mt-1 text-sm`}
               >
                 {errors.weight.message}
@@ -299,6 +312,7 @@ const SignUpPage = ({
             {errors.password && (
               <p
                 id="password-error"
+                role="alert"
                 className={`${FORM_ERROR_STYLE} mt-1 text-sm`}
               >
                 {errors.password.message}
@@ -306,6 +320,7 @@ const SignUpPage = ({
             )}
             <label className="mt-2 flex items-center">
               <input
+                disabled={isSigningUp}
                 type="checkbox"
                 checked={showPassword}
                 onChange={() => setShowPassword(!showPassword)}
@@ -339,6 +354,7 @@ const SignUpPage = ({
             {errors.passwordConfirm && (
               <p
                 id="passwordConfirm-error"
+                role="alert"
                 className={`${FORM_ERROR_STYLE} mt-1 text-sm`}
               >
                 {errors.passwordConfirm.message}
@@ -349,7 +365,9 @@ const SignUpPage = ({
           <button
             disabled={isSigningUp}
             type="button"
-            onClick={() => navigate("/")}
+            onClick={() =>
+              isDirty ? setIsConfirmingCancel(true) : navigate("/")
+            }
             className="mt-6 h-12 w-full rounded-lg border-2 border-slate-200 bg-white dark:text-black"
           >
             Cancel
@@ -364,7 +382,7 @@ const SignUpPage = ({
           </button>
         </form>
 
-        <div className="mt- flex justify-center">
+        <div className="flex justify-center">
           <p className="self-center text-sm tracking-wide text-gray-600 dark:text-gray-200">
             Already have an account? &nbsp;
           </p>
@@ -376,6 +394,17 @@ const SignUpPage = ({
           </NavLink>
         </div>
       </div>
+
+      {isConfirmingCancel && (
+        <Modal
+          title="Discard sign-up?"
+          content="The details you entered will be lost."
+          acceptLabel="Discard"
+          onAccept={() => navigate("/")}
+          checkout={true}
+          onCheckout={() => setIsConfirmingCancel(false)}
+        />
+      )}
     </main>
   );
 };

@@ -8,16 +8,18 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import SignUpPage from "./SignUpPage";
 
 const signupMock = vi.hoisted(() => vi.fn());
+const hookState = vi.hoisted(() => ({ isPending: false }));
 vi.mock("../features/users/useSignUpUser", () => ({
-  useSignUpUser: () => ({ signup: signupMock, isPending: false }),
+  useSignUpUser: () => ({ signup: signupMock, ...hookState }),
 }));
 
 beforeEach(() => {
   signupMock.mockReset();
+  hookState.isPending = false;
 });
 
 afterEach(() => {
@@ -228,5 +230,122 @@ describe("SignUpPage text trimming and limits", () => {
 
     expect(signupMock).not.toHaveBeenCalled();
     expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+});
+
+describe("SignUpPage server errors", () => {
+  it.each([
+    "Email already in use",
+    'Duplicate field value: "jane@example.com". Please use another value!',
+  ])("shows %j inline on the email field and focuses it", async (message) => {
+    signupMock.mockImplementation((_, { onError }) =>
+      onError(new Error(message)),
+    );
+
+    await fillAndSubmit({});
+
+    const email = screen.getByLabelText("Email");
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveFocus();
+  });
+
+  it("leaves other server errors to the toast only", async () => {
+    signupMock.mockImplementation((_, { onError }) =>
+      onError(new Error("Server not responding, try again")),
+    );
+
+    await fillAndSubmit({});
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("SignUpPage accessibility and states", () => {
+  it("announces field errors to screen readers", async () => {
+    await fillAndSubmit({ name: "", email: "" });
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.map((a) => a.textContent)).toEqual([
+      "This field is required",
+      "This field is required",
+    ]);
+  });
+
+  it("shows the chosen date in black instead of placeholder gray", () => {
+    render(
+      <MemoryRouter>
+        <SignUpPage setIsAuthenticated={vi.fn()} />
+      </MemoryRouter>,
+    );
+    const date = screen.getByLabelText("Date of birth");
+    expect(date).toHaveClass("text-gray-400");
+
+    fireEvent.change(date, { target: { value: "1990-05-01" } });
+
+    expect(date).toHaveClass("text-black");
+    expect(date).not.toHaveClass("text-gray-400");
+  });
+
+  it("disables the show password checkbox while submitting", () => {
+    hookState.isPending = true;
+    render(
+      <MemoryRouter>
+        <SignUpPage setIsAuthenticated={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText("Show password")).toBeDisabled();
+  });
+});
+
+describe("SignUpPage cancel", () => {
+  const renderWithRoutes = () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/signup"]}>
+        <Routes>
+          <Route path="/" element={<p>Home page</p>} />
+          <Route
+            path="/signup"
+            element={<SignUpPage setIsAuthenticated={vi.fn()} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    // The page's own Cancel button, not the dialog's
+    const cancel = () => screen.getAllByRole("button", { name: "Cancel" })[0];
+    return { user, cancel };
+  };
+
+  it("leaves right away when nothing was typed", async () => {
+    const { user, cancel } = renderWithRoutes();
+
+    await user.click(cancel());
+
+    expect(screen.getByText("Home page")).toBeInTheDocument();
+  });
+
+  it("asks before discarding typed details", async () => {
+    const { user, cancel } = renderWithRoutes();
+    await user.type(screen.getByLabelText("Full Name"), "Jane");
+
+    await user.click(cancel());
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.getByText("Home page")).toBeInTheDocument();
+  });
+
+  it("keeps the typed details when the dialog is dismissed", async () => {
+    const { user, cancel } = renderWithRoutes();
+    await user.type(screen.getByLabelText("Full Name"), "Jane");
+    await user.click(cancel());
+
+    const dialogCancel = screen.getAllByRole("button", { name: "Cancel" })[1];
+    await user.click(dialogCancel);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Full Name")).toHaveValue("Jane");
   });
 });

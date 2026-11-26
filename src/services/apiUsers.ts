@@ -134,7 +134,7 @@ export const signUpUserApi = async (
     // Error body may not be JSON (e.g. 502/429 HTML page from a proxy)
     const errorData = await res.json().catch(() => null);
     throw new Error(
-      errorData?.message || "Something went wrong when trying to log in",
+      errorData?.message || "Something went wrong when trying to sign up",
     );
   }
 
