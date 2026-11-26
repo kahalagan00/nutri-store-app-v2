@@ -9,7 +9,7 @@ type SignUpVariables = {
   email: string;
   height: number;
   weight: number;
-  dateOfBirth: Date;
+  dateOfBirth: string;
   symptoms: string;
   password: string;
   passwordConfirm: string;

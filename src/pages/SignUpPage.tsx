@@ -7,7 +7,10 @@ import {
   SIGN_UP_SCREEN_BACKGROUND_STYLE,
 } from "../utils/constants";
 import { useSignUpUser } from "../features/users/useSignUpUser";
-import { useValidateBirthday } from "../utils/useValidateBirthday";
+import {
+  getBirthdayBounds,
+  useValidateBirthday,
+} from "../utils/useValidateBirthday";
 import { useState } from "react";
 
 interface SignUpVariables {
@@ -15,7 +18,7 @@ interface SignUpVariables {
   email: string;
   height: number;
   weight: number;
-  dateOfBirth: Date;
+  dateOfBirth: string;
   symptoms: string;
   password: string;
   passwordConfirm: string;
@@ -54,6 +57,7 @@ const SignUpPage = ({
   };
 
   const password = watch("password");
+  const birthdayBounds = getBirthdayBounds();
 
   return (
     <main className={SIGN_UP_SCREEN_BACKGROUND_STYLE}>
@@ -138,6 +142,8 @@ const SignUpPage = ({
               disabled={isSigningUp}
               className={`${FORM_BASE_INPUT_STYLE} text-gray-400 hover:text-black focus:text-black`}
               type="date"
+              min={birthdayBounds.min}
+              max={birthdayBounds.max}
               placeholder="MM/DD/YYYY"
               id="dateOfBirth"
               autoComplete="bday"

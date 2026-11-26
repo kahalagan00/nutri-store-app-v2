@@ -100,7 +100,7 @@ export const signUpUserApi = async (
   email: string,
   password: string,
   passwordConfirm: string,
-  dateOfBirth: Date,
+  dateOfBirth: string,
   symptoms: string,
   height: number,
   weight: number,
