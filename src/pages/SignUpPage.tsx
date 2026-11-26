@@ -93,7 +93,12 @@ const SignUpPage = ({
               aria-invalid={errors.name ? "true" : "false"}
               aria-describedby={errors.name ? "name-error" : undefined}
               {...register("name", {
+                setValueAs: (v: string) => v.trim(),
                 required: "This field is required",
+                maxLength: {
+                  value: 100,
+                  message: "Name must be 100 characters or less",
+                },
               })}
             />
             {errors.name && (
@@ -117,9 +122,14 @@ const SignUpPage = ({
               aria-invalid={errors.email ? "true" : "false"}
               aria-describedby={errors.email ? "email-error" : undefined}
               {...register("email", {
+                setValueAs: (v: string) => v.trim(),
                 required: "This field is required",
+                maxLength: {
+                  value: 254,
+                  message: "Email must be 254 characters or less",
+                },
                 pattern: {
-                  value: /\S+@\S+\.\S+/,
+                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
                   message: "Please provide a valid email address",
                 },
               })}
@@ -178,7 +188,13 @@ const SignUpPage = ({
               id="symptoms"
               aria-invalid={errors.symptoms ? "true" : "false"}
               aria-describedby={errors.symptoms ? "symptoms-error" : undefined}
-              {...register("symptoms")}
+              {...register("symptoms", {
+                setValueAs: (v: string) => v.trim(),
+                maxLength: {
+                  value: 500,
+                  message: "Symptoms must be 500 characters or less",
+                },
+              })}
             />
             {errors.symptoms && (
               <p
@@ -273,6 +289,11 @@ const SignUpPage = ({
                   value: 8,
                   message: "Password needs a minimum of 8 characters",
                 },
+                // Backend uses bcrypt, which only reads the first 72 bytes
+                validate: (v: string) =>
+                  new TextEncoder().encode(v).length <= 72 ||
+                  "Password must be at most 72 characters (accents and emoji count as several)",
+                deps: "passwordConfirm",
               })}
             />
             {errors.password && (
